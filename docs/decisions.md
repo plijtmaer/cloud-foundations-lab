@@ -61,3 +61,16 @@ Tradeoff: depende de conectividad y de los free-tier hours disponibles (60 hs/me
 Con Docker local se trabaja offline y sin límite de tiempo.
 
 Resultado: Codespaces para las clases, Docker local como fallback documentado en el README.
+
+
+### 006 - Instance profile en lugar de access keys en la instancia
+
+Decision: usar instance profile con `app-role` en lugar de access keys hardcodeadas dentro de la instancia EC2.
+
+Contexto: una instancia EC2 que necesita leer objetos de S3 puede hacerlo de dos formas principales: guardando access keys dentro de la VM, por ejemplo en `/home/ec2-user/.aws/credentials`, o usando un IAM Role asociado a la instancia mediante un instance profile. La primera opción deja credenciales de larga duración dentro del servidor. La segunda permite que la instancia obtenga credenciales temporales mediante IMDSv2.
+
+Alternativas: access keys guardadas en disco, variables de entorno con credenciales, secret manager, o instance profile con IAM Role.
+
+Tradeoff: usar access keys es más simple al principio, pero aumenta el riesgo si la instancia se compromete, si se genera una imagen con esas claves o si quedan expuestas en logs/configuración. Usar instance profile requiere configurar previamente un rol, una trust policy y el profile, pero reduce el riesgo porque las credenciales son temporales, rotan automáticamente y no quedan hardcodeadas.
+
+Resultado: se creó `app-instance-profile`, se le adjuntó el rol `app-role` del lab 04 y se lanzó una instancia EC2 con `--iam-instance-profile Name=app-instance-profile`. La instancia quedó asociada a permisos de lectura sobre S3 sin necesidad de guardar access keys en disco.
